@@ -5,3 +5,9 @@ Options -Indexes
 <FilesMatch "\.(sql|log|env|ini|bak)$">
   Require all denied
 </FilesMatch>
+
+RewriteEngine On
+RewriteRule ^robots\.txt$ robots.php [L]
+RewriteRule ^sitemap\.xml$ sitemap.php [L]
+RewriteRule ^topics/([a-z0-9-]+)/?$ topic.php?slug=$1 [QSA,L]
+RewriteRule ^articles/([a-z0-9-]+)/?$ article.php?slug=$1 [QSA,L]
