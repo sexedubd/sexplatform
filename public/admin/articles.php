@@ -34,10 +34,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($sourceUrl !== '' && !filter_var($sourceUrl, FILTER_VALIDATE_URL)) {
             $message = 'উৎসের URL সঠিক নয়।';
         } else {
-            $data=['slug'=>$slug,'bn'=>$bn,'en'=>$en,'body_bn'=>$bodyBn,'body_en'=>$bodyEn,'source'=>$source ?: null,'url'=>$sourceUrl ?: null,'reviewed'=>$reviewed ?: null,'published'=>$publish,'workflow_status'=>$workflowStatus,'submitted_by'=>$user['id'],'reviewed_by'=>$publish ? $user['id'] : null,'topic_id'=>$topicId ?: null];
+            $data=['slug'=>$slug,'bn'=>$bn,'en'=>$en,'body_bn'=>$bodyBn,'body_en'=>$bodyEn,'source'=>$source ?: null,'url'=>$sourceUrl ?: null,'reviewed'=>$reviewed ?: null,'published'=>$publish,'workflow_status'=>$workflowStatus,'workflow_status_check'=>$workflowStatus,'submitted_by'=>$user['id'],'reviewed_by'=>$publish ? $user['id'] : null,'topic_id'=>$topicId ?: null];
             if ($id > 0) {
                 $data['id']=$id;
-                $sql="UPDATE articles SET topic_id=:topic_id,slug=:slug,title_bn=:bn,title_en=:en,body_bn=:body_bn,body_en=:body_en,source_name=:source,source_url=:url,reviewed_at=:reviewed,is_published=:published,workflow_status=:workflow_status,submitted_by=CASE WHEN :workflow_status='review' THEN :submitted_by ELSE submitted_by END,reviewed_by=CASE WHEN :workflow_status='published' THEN :reviewed_by ELSE reviewed_by END,workflow_updated_at=NOW(),updated_at=NOW() WHERE id=:id";
+                $sql="UPDATE articles SET topic_id=:topic_id,slug=:slug,title_bn=:bn,title_en=:en,body_bn=:body_bn,body_en=:body_en,source_name=:source,source_url=:url,reviewed_at=:reviewed,is_published=:published,workflow_status=:workflow_status,submitted_by=CASE WHEN :workflow_status_check='review' THEN :submitted_by ELSE submitted_by END,reviewed_by=CASE WHEN :workflow_status='published' THEN :reviewed_by ELSE reviewed_by END,workflow_updated_at=NOW(),updated_at=NOW() WHERE id=:id";
                 db()->prepare($sql)->execute($data); audit('article.update','article',$id);
             } else {
                 $sql='INSERT INTO articles(topic_id,slug,title_bn,title_en,body_bn,body_en,source_name,source_url,reviewed_at,is_published,workflow_status,submitted_by,reviewed_by) VALUES(:topic_id,:slug,:bn,:en,:body_bn,:body_en,:source,:url,:reviewed,:published,:workflow_status,:submitted_by,:reviewed_by) RETURNING id';
