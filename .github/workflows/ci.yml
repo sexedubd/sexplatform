@@ -21,5 +21,8 @@ jobs:
           find public src scripts -type f -name '*.php' -print0 \
             | xargs -0 -r -n1 docker run --rm -v "$PWD:/app" -w /app php:8.3-cli php -l
 
+      - name: Validate Render Blueprint YAML
+        run: ruby -e "require 'yaml'; YAML.load_file('render.yaml')"
+
       - name: Build production image
         run: docker build --pull -t sexedu-ci:latest .
