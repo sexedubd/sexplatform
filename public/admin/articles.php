@@ -18,13 +18,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $reviewed = trim((string)($_POST['reviewed_at'] ?? ''));
         $topicId = (int)($_POST['topic_id'] ?? 0);
         $publish = $user['role'] === 'admin' ? isset($_POST['is_published']) : false;
+        $canSave = true;
         $workflowStatus = $user['role'] === 'admin' ? ($publish ? 'published' : 'draft') : 'review';
         if ($user['role'] !== 'admin' && $id > 0) {
             $current = db()->prepare('SELECT is_published FROM articles WHERE id=:id');
             $current->execute(['id'=>$id]);
-            $publish = (bool)$current->fetchColumn();
+            if ((bool)$current->fetchColumn()) { $canSave = false; }
         }
-        if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || $bn === '' || $en === '' || $bodyBn === '' || $bodyEn === '') {
+        if (!$canSave) {
+            $message = 'প্রকাশিত আর্টিকেল সম্পাদনার জন্য Admin-এর সহায়তা প্রয়োজন।';
+        } elseif (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || $bn === '' || $en === '' || $bodyBn === '' || $bodyEn === '') {
             $message = 'Slug, দুই ভাষার শিরোনাম ও দুই ভাষার লেখা পূরণ করুন।';
         } elseif ($publish && ($source === '' || $sourceUrl === '' || $reviewed === '')) {
             $message = 'প্রকাশের আগে তথ্যসূত্রের নাম, URL এবং পর্যালোচনার তারিখ দিতে হবে।';
@@ -34,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $data=['slug'=>$slug,'bn'=>$bn,'en'=>$en,'body_bn'=>$bodyBn,'body_en'=>$bodyEn,'source'=>$source ?: null,'url'=>$sourceUrl ?: null,'reviewed'=>$reviewed ?: null,'published'=>$publish,'workflow_status'=>$workflowStatus,'submitted_by'=>$user['id'],'reviewed_by'=>$publish ? $user['id'] : null,'topic_id'=>$topicId ?: null];
             if ($id > 0) {
                 $data['id']=$id;
-                $sql='UPDATE articles SET topic_id=:topic_id,slug=:slug,title_bn=:bn,title_en=:en,body_bn=:body_bn,body_en=:body_en,source_name=:source,source_url=:url,reviewed_at=:reviewed,is_published=:published,workflow_status=:workflow_status,submitted_by=CASE WHEN :workflow_status='review' THEN :submitted_by ELSE submitted_by END,reviewed_by=CASE WHEN :workflow_status='published' THEN :reviewed_by ELSE reviewed_by END,workflow_updated_at=NOW(),updated_at=NOW() WHERE id=:id';
+                $sql="UPDATE articles SET topic_id=:topic_id,slug=:slug,title_bn=:bn,title_en=:en,body_bn=:body_bn,body_en=:body_en,source_name=:source,source_url=:url,reviewed_at=:reviewed,is_published=:published,workflow_status=:workflow_status,submitted_by=CASE WHEN :workflow_status='review' THEN :submitted_by ELSE submitted_by END,reviewed_by=CASE WHEN :workflow_status='published' THEN :reviewed_by ELSE reviewed_by END,workflow_updated_at=NOW(),updated_at=NOW() WHERE id=:id";
                 db()->prepare($sql)->execute($data); audit('article.update','article',$id);
             } else {
                 $sql='INSERT INTO articles(topic_id,slug,title_bn,title_en,body_bn,body_en,source_name,source_url,reviewed_at,is_published,workflow_status,submitted_by,reviewed_by) VALUES(:topic_id,:slug,:bn,:en,:body_bn,:body_en,:source,:url,:reviewed,:published,:workflow_status,:submitted_by,:reviewed_by) RETURNING id';
