@@ -56,7 +56,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $success = true;
         } catch (Throwable $e) {
             if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
-            $error = 'Could not create the administrator. Check the database schema and try again.';
+            error_log('SexEdu initial admin setup failed: ' . get_class($e) . ' [' . (string)$e->getCode() . '] ' . $e->getMessage());
+            $error = 'Could not create the administrator. Check the Render application logs for the setup error.';
         }
     }
 }
