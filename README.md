@@ -34,3 +34,10 @@ SexEdu is a Bangla-first, bilingual educational platform for reliable, science-b
 
 ## Deployment status
 The application foundation is committed. Render web service and PostgreSQL provisioning have not yet been performed.
+
+## Quality and policy additions
+- GitHub Actions workflow runs PHP syntax checks and builds the Docker image on pushes and pull requests to main.
+- Public privacy notice and editorial / source-review policy pages.
+- robots.txt blocks crawler access to administrative and internal paths.
+
+The public deployment hostname and sitemap URL should be configured after the production domain is confirmed.
