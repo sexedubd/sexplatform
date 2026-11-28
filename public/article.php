@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/bootstrap.php';
 $lang = ($_GET['lang'] ?? 'bn') === 'en' ? 'en' : 'bn';
 $slug = trim((string)($_GET['slug'] ?? ''));
-$stmt = db()->prepare('SELECT title_bn,title_en,body_bn,body_en,source_name,source_url,reviewed_at,updated_at FROM articles WHERE slug=:slug AND is_published=TRUE LIMIT 1');
+$stmt = db()->prepare('SELECT title_bn,title_en,body_bn,body_en,source_name,source_url,reviewed_at,created_at,updated_at FROM articles WHERE slug=:slug AND is_published=TRUE LIMIT 1');
 $stmt->execute(['slug'=>$slug]);
 $article=$stmt->fetch();
 if(!$article){http_response_code(404);}
@@ -12,7 +12,7 @@ $body=$article?($lang==='bn'?$article['body_bn']:$article['body_en']):'এই �
 $description=mb_strimwidth(trim(preg_replace('/\\s+/u',' ',strip_tags($body))??''),0,155,'…','UTF-8');
 $base=rtrim((string)(getenv('APP_BASE_URL')?:''),'/');
 $canonical=$base.'/articles/'.rawurlencode($slug);
-$published=$article && !empty($article['reviewed_at']) ? date('c',strtotime((string)$article['reviewed_at'])) : null;
+$published=$article && !empty($article['created_at']) ? date('c',strtotime((string)$article['created_at'])) : null;
 $modified=$article && !empty($article['updated_at']) ? date('c',strtotime((string)$article['updated_at'])) : $published;
 $structured=$article?[
  '@context'=>'https://schema.org','@type'=>'Article','headline'=>$title,
