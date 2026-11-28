@@ -47,3 +47,10 @@ The public deployment hostname and sitemap URL should be configured after the pr
 - `/admin/articles.php` — assign an article to a topic while editing.
 - `/learn.php` — visitors can filter the public learning library by published topic.
 - Topics with assigned articles cannot be deleted until those articles are reassigned or removed.
+
+## SEO routes and indexing
+- `/topics/{slug}` renders a published topic landing page.
+- `/articles/{slug}` renders a published article using a clean URL.
+- `/sitemap.xml` is generated dynamically from published topics and articles.
+- `/robots.txt` is served dynamically and advertises the sitemap when `APP_BASE_URL` is configured.
+- Set `APP_BASE_URL` to the final canonical HTTPS origin (for example, the actual Render service URL or verified custom domain) in the production environment. Do not use a placeholder hostname.
