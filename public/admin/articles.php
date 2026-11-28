@@ -16,7 +16,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $source = trim((string)($_POST['source_name'] ?? ''));
         $sourceUrl = trim((string)($_POST['source_url'] ?? ''));
         $reviewed = trim((string)($_POST['reviewed_at'] ?? ''));
-        $publish = isset($_POST['is_published']) && $user['role'] === 'admin';
+        $publish = $user['role'] === 'admin' ? isset($_POST['is_published']) : false;
+        if ($user['role'] !== 'admin' && $id > 0) {
+            $current = db()->prepare('SELECT is_published FROM articles WHERE id=:id');
+            $current->execute(['id'=>$id]);
+            $publish = (bool)$current->fetchColumn();
+        }
         if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || $bn === '' || $en === '' || $bodyBn === '' || $bodyEn === '') {
             $message = 'Slug, দুই ভাষার শিরোনাম ও দুই ভাষার লেখা পূরণ করুন।';
         } elseif ($sourceUrl !== '' && !filter_var($sourceUrl, FILTER_VALIDATE_URL)) {
