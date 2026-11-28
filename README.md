@@ -54,3 +54,16 @@ The public deployment hostname and sitemap URL should be configured after the pr
 - `/sitemap.xml` is generated dynamically from published topics and articles.
 - `/robots.txt` is served dynamically and advertises the sitemap when `APP_BASE_URL` is configured.
 - Set `APP_BASE_URL` to the final canonical HTTPS origin (for example, the actual Render service URL or verified custom domain) in the production environment. Do not use a placeholder hostname.
+
+
+## Editorial workflow
+
+Run the migration on an existing PostgreSQL database before using the review queue:
+
+```bash
+psql "$DATABASE_URL" -f database/migrations/20261128_editorial_workflow.sql
+```
+
+Content states are `draft`, `review`, and `published`. Editors can create and edit drafts and submit them for review; they cannot edit already-published articles or publish content. Admins can review submissions, return them to draft, or approve and publish them. Publishing requires a source name, a valid source URL, and a review date. Workflow transitions are recorded in the admin audit log.
+
+Admin review queue: `/admin/review.php`.
