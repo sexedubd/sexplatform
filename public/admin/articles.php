@@ -24,6 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || $bn === '' || $en === '' || $bodyBn === '' || $bodyEn === '') {
             $message = 'Slug, দুই ভাষার শিরোনাম ও দুই ভাষার লেখা পূরণ করুন।';
+        } elseif ($publish && ($source === '' || $sourceUrl === '' || $reviewed === '')) {
+            $message = 'প্রকাশের আগে তথ্যসূত্রের নাম, URL এবং পর্যালোচনার তারিখ দিতে হবে।';
         } elseif ($sourceUrl !== '' && !filter_var($sourceUrl, FILTER_VALIDATE_URL)) {
             $message = 'উৎসের URL সঠিক নয়।';
         } else {
