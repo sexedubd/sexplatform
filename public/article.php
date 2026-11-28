@@ -10,7 +10,7 @@ if(!$article){http_response_code(404);}
 $title=$article?($lang==='bn'?$article['title_bn']:$article['title_en']):'লেখাটি পাওয়া যায়নি';
 $body=$article?($lang==='bn'?$article['body_bn']:$article['body_en']):'এই লেখা বর্তমানে প্রকাশিত নয় অথবা ঠিকানাটি সঠিক নয়।';
 $description=mb_strimwidth(trim(preg_replace('/\\s+/u',' ',strip_tags($body))??''),0,155,'…','UTF-8');
-$base=rtrim((string)(getenv('APP_BASE_URL')?:''),'/');
+$base=rtrim((string)((getenv('APP_BASE_URL') ?: getenv('RENDER_EXTERNAL_URL') ?: '')),'/');
 $canonical=$base.'/articles/'.rawurlencode($slug);
 $published=$article && !empty($article['created_at']) ? date('c',strtotime((string)$article['created_at'])) : null;
 $modified=$article && !empty($article['updated_at']) ? date('c',strtotime((string)$article['updated_at'])) : $published;
