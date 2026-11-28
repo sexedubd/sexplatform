@@ -1,4 +1,4 @@
--- SexEdu initial PostgreSQL schema
+-- SexEdu PostgreSQL schema
 CREATE TABLE IF NOT EXISTS topics (
  id BIGSERIAL PRIMARY KEY, slug VARCHAR(120) UNIQUE NOT NULL,
  title_bn VARCHAR(220) NOT NULL, title_en VARCHAR(220) NOT NULL,
@@ -15,4 +15,22 @@ CREATE TABLE IF NOT EXISTS articles (
 );
 CREATE INDEX IF NOT EXISTS idx_articles_published ON articles(is_published, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_articles_topic ON articles(topic_id);
--- Admin accounts and audit history will be added with the secured admin module.
+
+CREATE TABLE IF NOT EXISTS admin_users (
+ id BIGSERIAL PRIMARY KEY,
+ email VARCHAR(254) UNIQUE NOT NULL,
+ password_hash TEXT NOT NULL,
+ role VARCHAR(30) NOT NULL DEFAULT 'editor' CHECK (role IN ('admin','editor')),
+ is_active BOOLEAN NOT NULL DEFAULT TRUE,
+ last_login_at TIMESTAMPTZ,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS admin_audit_log (
+ id BIGSERIAL PRIMARY KEY,
+ admin_user_id BIGINT REFERENCES admin_users(id) ON DELETE SET NULL,
+ action VARCHAR(100) NOT NULL,
+ entity_type VARCHAR(80),
+ entity_id BIGINT,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_audit_created ON admin_audit_log(created_at DESC);
