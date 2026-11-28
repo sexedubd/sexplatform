@@ -76,8 +76,8 @@ For a fresh database, apply `database/schema.sql` once.
 
 For an existing database, apply the incremental migrations in order, if they have not already been applied:
 ```bash
-psql "$DATABASE_URL" -f database/migrations/002_admin_security.sql
 psql "$DATABASE_URL" -f database/migrations/20261128_editorial_workflow.sql
+psql "$DATABASE_URL" -f database/migrations/002_admin_security.sql
 psql "$DATABASE_URL" -f database/migrations/003_site_settings.sql
 ```
 
