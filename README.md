@@ -1,2 +1,36 @@
-# sexplatform
-SexEdu জানুন। বুঝুন। সচেতন থাকুন। Bangla Sexual &amp; Reproductive Health Education and sex video platform. 
+# SexEdu
+**জানুন। বুঝুন। সচেতন থাকুন।**
+
+SexEdu is a Bangla-first, bilingual educational platform for reliable, science-based and age-appropriate sexual and reproductive health information.
+
+## Principles
+- Educational health information only; no pornography or explicit entertainment content.
+- Age-appropriate language, dignity, privacy and personal safety.
+- Editorial review and trustworthy references for health articles.
+- Any future sponsored or affiliate placement must be clearly disclosed and kept separate from medical information.
+
+## Stack
+- PHP 8.3, PostgreSQL, Docker / Apache
+- Render deployment target
+
+## Current foundation
+- Responsive Premium Dark + Teal landing page
+- Bangla / English language switch
+- Initial PostgreSQL schema for topics and reviewed articles
+- PDO PostgreSQL connection helper
+- Docker image for Render-compatible Apache hosting
+
+## Local development
+1. Install PHP 8.3 with PDO PostgreSQL extension.
+2. Set DATABASE_URL if using PostgreSQL.
+3. Run: php -S 127.0.0.1:8080 -t public
+4. Open http://127.0.0.1:8080.
+
+## Structure
+- public/ — website and assets
+- src/ — application services
+- database/schema.sql — initial PostgreSQL schema
+- Dockerfile — container build
+
+## Deployment status
+The application foundation is committed. Render web service and PostgreSQL provisioning have not yet been performed.
