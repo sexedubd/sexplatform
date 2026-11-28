@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /src/
+Disallow: /database/
+Disallow: /scripts/
+
+Sitemap: https://sexedubd.onrender.com/sitemap.xml
