@@ -50,8 +50,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $pdo->prepare("INSERT INTO admin_users(email,password_hash,role,is_active) VALUES(:email,:hash,'admin',TRUE) RETURNING id");
             $stmt->execute(['email' => $email, 'hash' => password_hash($password, PASSWORD_DEFAULT)]);
             $adminId = (int) $stmt->fetchColumn();
-            $audit = $pdo->prepare("INSERT INTO admin_audit_log(admin_user_id,action,entity_type,entity_id) VALUES(:id,'initial_admin_created','admin_user',:id)");
-            $audit->execute(['id' => $adminId]);
+            $audit = $pdo->prepare("INSERT INTO admin_audit_log(admin_user_id,action,entity_type,entity_id) VALUES(:admin_id,'initial_admin_created','admin_user',:entity_id)");
+            $audit->execute(['admin_id' => $adminId, 'entity_id' => $adminId]);
             $pdo->commit();
             $success = true;
         } catch (Throwable $e) {
