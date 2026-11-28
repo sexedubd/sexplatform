@@ -44,3 +44,15 @@ UPDATE articles SET workflow_status = CASE WHEN is_published THEN 'published' EL
 ALTER TABLE articles DROP CONSTRAINT IF EXISTS articles_workflow_status_check;
 ALTER TABLE articles ADD CONSTRAINT articles_workflow_status_check CHECK (workflow_status IN ('draft','review','published'));
 CREATE INDEX IF NOT EXISTS idx_articles_workflow ON articles(workflow_status, updated_at DESC);
+
+-- Login throttling: stores only one-way hashes of the submitted email and remote IP.
+CREATE TABLE IF NOT EXISTS admin_login_attempts (
+ id BIGSERIAL PRIMARY KEY,
+ ip_hash CHAR(64) NOT NULL,
+ email_hash CHAR(64) NOT NULL,
+ succeeded BOOLEAN NOT NULL DEFAULT FALSE,
+ attempted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_admin_login_attempts_lookup
+ ON admin_login_attempts(ip_hash,email_hash,attempted_at DESC)
+ WHERE succeeded=FALSE;
