@@ -18,6 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $reviewed = trim((string)($_POST['reviewed_at'] ?? ''));
         $topicId = (int)($_POST['topic_id'] ?? 0);
         $publish = $user['role'] === 'admin' ? isset($_POST['is_published']) : false;
+        $workflowStatus = $user['role'] === 'admin' ? ($publish ? 'published' : 'draft') : 'review';
         if ($user['role'] !== 'admin' && $id > 0) {
             $current = db()->prepare('SELECT is_published FROM articles WHERE id=:id');
             $current->execute(['id'=>$id]);
@@ -30,13 +31,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($sourceUrl !== '' && !filter_var($sourceUrl, FILTER_VALIDATE_URL)) {
             $message = 'উৎসের URL সঠিক নয়।';
         } else {
-            $data=['slug'=>$slug,'bn'=>$bn,'en'=>$en,'body_bn'=>$bodyBn,'body_en'=>$bodyEn,'source'=>$source ?: null,'url'=>$sourceUrl ?: null,'reviewed'=>$reviewed ?: null,'published'=>$publish,'topic_id'=>$topicId ?: null];
+            $data=['slug'=>$slug,'bn'=>$bn,'en'=>$en,'body_bn'=>$bodyBn,'body_en'=>$bodyEn,'source'=>$source ?: null,'url'=>$sourceUrl ?: null,'reviewed'=>$reviewed ?: null,'published'=>$publish,'workflow_status'=>$workflowStatus,'submitted_by'=>$user['id'],'reviewed_by'=>$publish ? $user['id'] : null,'topic_id'=>$topicId ?: null];
             if ($id > 0) {
                 $data['id']=$id;
-                $sql='UPDATE articles SET topic_id=:topic_id,slug=:slug,title_bn=:bn,title_en=:en,body_bn=:body_bn,body_en=:body_en,source_name=:source,source_url=:url,reviewed_at=:reviewed,is_published=:published,updated_at=NOW() WHERE id=:id';
+                $sql='UPDATE articles SET topic_id=:topic_id,slug=:slug,title_bn=:bn,title_en=:en,body_bn=:body_bn,body_en=:body_en,source_name=:source,source_url=:url,reviewed_at=:reviewed,is_published=:published,workflow_status=:workflow_status,submitted_by=CASE WHEN :workflow_status='review' THEN :submitted_by ELSE submitted_by END,reviewed_by=CASE WHEN :workflow_status='published' THEN :reviewed_by ELSE reviewed_by END,workflow_updated_at=NOW(),updated_at=NOW() WHERE id=:id';
                 db()->prepare($sql)->execute($data); audit('article.update','article',$id);
             } else {
-                $sql='INSERT INTO articles(topic_id,slug,title_bn,title_en,body_bn,body_en,source_name,source_url,reviewed_at,is_published) VALUES(:topic_id,:slug,:bn,:en,:body_bn,:body_en,:source,:url,:reviewed,:published) RETURNING id';
+                $sql='INSERT INTO articles(topic_id,slug,title_bn,title_en,body_bn,body_en,source_name,source_url,reviewed_at,is_published,workflow_status,submitted_by,reviewed_by) VALUES(:topic_id,:slug,:bn,:en,:body_bn,:body_en,:source,:url,:reviewed,:published,:workflow_status,:submitted_by,:reviewed_by) RETURNING id';
                 $stmt=db()->prepare($sql);$stmt->execute($data);$newId=(int)$stmt->fetchColumn();audit('article.create','article',$newId);
             }
             $message='আর্টিকেল সংরক্ষণ হয়েছে।';
@@ -48,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 $edit=null;
 if(isset($_GET['edit'])){$stmt=db()->prepare('SELECT * FROM articles WHERE id=:id');$stmt->execute(['id'=>(int)$_GET['edit']]);$edit=$stmt->fetch()?:null;}
-$rows=db()->query('SELECT a.id,a.slug,a.title_bn,a.is_published,a.created_at,t.title_bn AS topic_title FROM articles a LEFT JOIN topics t ON t.id=a.topic_id ORDER BY a.updated_at DESC LIMIT 100')->fetchAll();
+$rows=db()->query('SELECT a.id,a.slug,a.title_bn,a.is_published,a.workflow_status,a.created_at,t.title_bn AS topic_title FROM articles a LEFT JOIN topics t ON t.id=a.topic_id ORDER BY a.updated_at DESC LIMIT 100')->fetchAll();
 $topics=db()->query('SELECT id,title_bn FROM topics ORDER BY title_bn')->fetchAll();
 ?>
 <!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Articles · SexEdu</title><link rel="stylesheet" href="/assets/style.css"><style>
@@ -62,4 +63,4 @@ $topics=db()->query('SELECT id,title_bn FROM topics ORDER BY title_bn')->fetchAl
 <div class="field"><label>পর্যালোচনার তারিখ</label><input type="date" name="reviewed_at" value="<?=h($edit['reviewed_at']??'')?>"></div>
 <?php if($user['role']==='admin'):?><div class="field"><label><input type="checkbox" name="is_published" value="1" style="width:auto" <?=!empty($edit['is_published'])?'checked':''?>> প্রকাশ করুন</label></div><?php endif;?>
 </div><button class="btn" type="submit">সংরক্ষণ করুন</button></form></section>
-<section class="panel"><h2>সাম্প্রতিক আর্টিকেল</h2><div class="table-scroll"><table><thead><tr><th>শিরোনাম</th><th>বিষয়</th><th>Slug</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody><?php foreach($rows as $row):?><tr><td><?=h($row['title_bn'])?></td><td><?=h($row['topic_title']??'—')?></td><td><?=h($row['slug'])?></td><td class="status"><?=$row['is_published']?'প্রকাশিত':'খসড়া'?></td><td><a href="?edit=<?=(int)$row['id']?>">সম্পাদনা</a><?php if($user['role']==='admin'):?> · <form method="post" style="display:inline" onsubmit="return confirm('মুছে ফেলবেন?')"><input type="hidden" name="csrf_token" value="<?=h(csrf_token())?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=(int)$row['id']?>"><button type="submit" style="background:none;border:0;color:#ff9b91;cursor:pointer">মুছুন</button></form><?php endif;?></td></tr><?php endforeach;?><?php if(!$rows):?><tr><td colspan="5">এখনো কোনো আর্টিকেল নেই।</td></tr><?php endif;?></tbody></table></div></section></main></body></html>
+<section class="panel"><h2>সাম্প্রতিক আর্টিকেল</h2><div class="table-scroll"><table><thead><tr><th>শিরোনাম</th><th>বিষয়</th><th>Slug</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody><?php foreach($rows as $row):?><tr><td><?=h($row['title_bn'])?></td><td><?=h($row['topic_title']??'—')?></td><td><?=h($row['slug'])?></td><td class="status"><?=['published'=>'প্রকাশিত','review'=>'পর্যালোচনাধীন','draft'=>'খসড়া'][$row['workflow_status']??($row['is_published']?'published':'draft')]?></td><td><a href="?edit=<?=(int)$row['id']?>">সম্পাদনা</a><?php if($user['role']==='admin'):?> · <form method="post" style="display:inline" onsubmit="return confirm('মুছে ফেলবেন?')"><input type="hidden" name="csrf_token" value="<?=h(csrf_token())?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=(int)$row['id']?>"><button type="submit" style="background:none;border:0;color:#ff9b91;cursor:pointer">মুছুন</button></form><?php endif;?></td></tr><?php endforeach;?><?php if(!$rows):?><tr><td colspan="5">এখনো কোনো আর্টিকেল নেই।</td></tr><?php endif;?></tbody></table></div></section></main></body></html>
