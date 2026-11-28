@@ -41,3 +41,9 @@ The application foundation is committed. Render web service and PostgreSQL provi
 - robots.txt blocks crawler access to administrative and internal paths.
 
 The public deployment hostname and sitemap URL should be configured after the production domain is confirmed.
+
+## Admin content management
+- `/admin/topics.php` — create, edit, publish and manage learning topics (admin role).
+- `/admin/articles.php` — assign an article to a topic while editing.
+- `/learn.php` — visitors can filter the public learning library by published topic.
+- Topics with assigned articles cannot be deleted until those articles are reassigned or removed.
