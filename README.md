@@ -67,3 +67,9 @@ psql "$DATABASE_URL" -f database/migrations/20261128_editorial_workflow.sql
 Content states are `draft`, `review`, and `published`. Editors can create and edit drafts and submit them for review; they cannot edit already-published articles or publish content. Admins can review submissions, return them to draft, or approve and publish them. Publishing requires a source name, a valid source URL, and a review date. Workflow transitions are recorded in the admin audit log.
 
 Admin review queue: `/admin/review.php`.
+
+## Website settings and system health
+- Admin-only /admin/settings.php controls the site name, bilingual tagline, meta descriptions, and optional logo URL.
+- Public homepage branding and meta description read from site_settings, with safe defaults if the database is not available.
+- Admin-only /admin/system.php reports PHP, PDO PostgreSQL, database connection/version, and required migration-table status without exposing secrets.
+- Apply database/migrations/003_site_settings.sql once to an existing PostgreSQL database before using Website Settings.
