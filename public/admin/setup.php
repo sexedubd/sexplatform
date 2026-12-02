@@ -106,15 +106,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ->execute(['id'=>$record['id']]);
                     $pdo->commit();
                     $error = 'OTP সঠিক নয়। সর্বোচ্চ ৫ বার চেষ্টা করা যাবে।';
-                } elseif ((int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn() > 0) {
-                    $pdo->commit();
-                    http_response_code(404);
-                    exit('Initial setup is already locked.');
                 } else {
-                    $setupStage = 'insert_admin_user';
+                    $setupStage = 'check_admin_count';
+                    $existingAdminCount = (int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
+                    if ($existingAdminCount > 0) {
+                        $pdo->commit();
+                        http_response_code(404);
+                        exit('Initial setup is already locked.');
+                    }
+
+                    $setupStage = 'prepare_admin_insert';
                     $insert = $pdo->prepare("INSERT INTO admin_users(email,password_hash,role,is_active)
                         VALUES(:email,:hash,'admin',TRUE) RETURNING id");
+                    $setupStage = 'execute_admin_insert';
                     $insert->execute(['email'=>$initialEmail,'hash'=>password_hash($password,PASSWORD_DEFAULT)]);
+                    $setupStage = 'fetch_admin_id';
                     $adminId = (int)$insert->fetchColumn();
                     $setupStage = 'insert_audit_log';
                     $audit = $pdo->prepare("INSERT INTO admin_audit_log(admin_user_id,action,entity_type,entity_id)
