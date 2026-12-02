@@ -85,9 +85,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (!hash_equals($password, $confirm)) {
             $error = 'দুটি পাসওয়ার্ড এক নয়। আবার মিলিয়ে নিন।';
         } else {
+            $setupStage = 'begin_transaction';
             try {
                 $pdo->beginTransaction();
+                $setupStage = 'advisory_lock';
                 $pdo->query("SELECT pg_advisory_xact_lock(hashtext('sexedu_initial_admin_setup'))");
+                $setupStage = 'lock_otp_record';
                 $stmt = $pdo->prepare('SELECT * FROM admin_setup_otps WHERE email_hash=:email FOR UPDATE');
                 $stmt->execute(['email'=>$emailHash]);
                 $record = $stmt->fetch();
@@ -106,21 +109,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     http_response_code(404);
                     exit('Initial setup is already locked.');
                 } else {
+                    $setupStage = 'insert_admin_user';
                     $insert = $pdo->prepare("INSERT INTO admin_users(email,password_hash,role,is_active)
                         VALUES(:email,:hash,'admin',TRUE) RETURNING id");
                     $insert->execute(['email'=>$initialEmail,'hash'=>password_hash($password,PASSWORD_DEFAULT)]);
                     $adminId = (int)$insert->fetchColumn();
+                    $setupStage = 'insert_audit_log';
                     $audit = $pdo->prepare("INSERT INTO admin_audit_log(admin_user_id,action,entity_type,entity_id)
                         VALUES(:admin_id,'initial_admin_created','admin_user',:entity_id)");
                     $audit->execute(['admin_id'=>$adminId,'entity_id'=>$adminId]);
+                    $setupStage = 'consume_otp';
                     $pdo->prepare('UPDATE admin_setup_otps SET consumed_at=NOW() WHERE id=:id')
                         ->execute(['id'=>$record['id']]);
+                    $setupStage = 'commit';
                     $pdo->commit();
                     $success = true;
                 }
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) $pdo->rollBack();
-                error_log('SexEdu initial admin setup failed: ' . get_class($e) . ' [' . (string)$e->getCode() . ']');
+                $sqlState = $e instanceof PDOException ? (string)$e->getCode() : 'n/a';
+                $detail = $e instanceof PDOException ? (string)($e->errorInfo[2] ?? $e->getMessage()) : $e->getMessage();
+                error_log('SexEdu initial admin setup failed at ' . ($setupStage ?? 'unknown')
+                    . ': ' . get_class($e) . ' [SQLSTATE ' . $sqlState . '] ' . substr($detail, 0, 500));
                 $error = 'Admin Account তৈরি করা যায়নি। Render Logs-এ ত্রুটির তথ্য দেখুন।';
             }
         }
