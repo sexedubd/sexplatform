@@ -2,6 +2,15 @@
 declare(strict_types=1);
 require_once __DIR__ . '/Database.php';
 
+// Harden session handling and apply baseline browser security headers.
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+header('Cache-Control: no-store, max-age=0');
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
     $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
