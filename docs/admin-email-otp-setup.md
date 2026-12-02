@@ -4,22 +4,25 @@ The first Admin account is created only after a one-time code is verified at the
 
 ## Required Render environment variables
 
-Set these on the Render web service before requesting an OTP:
+Configure these on the Render web service:
 
 | Key | Value |
 |---|---|
 | `INITIAL_ADMIN_EMAIL` | `sexedubdfast@gmail.com` |
-| `SMTP_HOST` | Your authenticated SMTP server hostname |
-| `SMTP_PORT` | `587` for STARTTLS, or `465` for implicit TLS |
-| `SMTP_USERNAME` | SMTP account username |
-| `SMTP_PASSWORD` | SMTP password or provider-issued app password |
-| `SMTP_ENCRYPTION` | `tls` for port 587, or `ssl` for port 465 |
-| `MAIL_FROM_ADDRESS` | Verified sender address accepted by the SMTP provider |
-| `MAIL_FROM_NAME` | `SexEdu` |
+| `RESEND_API_KEY` | API key created in the Resend dashboard |
+| `RESEND_FROM_EMAIL` | Verified sender address, or `onboarding@resend.dev` for limited testing |
+| `RESEND_FROM_NAME` | `SexEdu` |
 
-For Gmail SMTP, use `smtp.gmail.com`, port `587`, encryption `tls`, your Gmail address as the username, and a Google App Password as the SMTP password. A normal Gmail sign-in password is not appropriate. The sender address should be the authenticated Gmail address.
+Resend sends email over HTTPS to `https://api.resend.com/emails`, so the application does not need SMTP ports. Keep the API key secret and add it only in Render → Environment, never in GitHub or chat.
 
-Never put SMTP passwords, app passwords, OTP values, or database URLs in GitHub or in chat. Add credentials only in Render → Environment.
+### Sender setup
+
+1. Create/sign in to a Resend account at https://resend.com.
+2. Create an API key in the Resend dashboard and copy it directly into Render as `RESEND_API_KEY`.
+3. For production delivery, add and verify a domain you control in Resend, then set `RESEND_FROM_EMAIL` to an address on that verified domain.
+4. For a limited initial test, Resend's `onboarding@resend.dev` sender may be used, but Resend restricts test sending to the account owner's verified email address. This is suitable only if the configured initial Admin recipient is that same verified address.
+
+Remove the old `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_ENCRYPTION`, `MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME` variables after the Resend version is deployed. They are no longer used.
 
 ## Database migration
 
@@ -32,5 +35,5 @@ For an existing Neon database, open the Neon SQL Editor and run the contents of 
 - OTP requests are rate-limited by email and IP.
 - CSRF protection and a PostgreSQL advisory transaction lock protect first-admin creation.
 - The initial email is fixed by `INITIAL_ADMIN_EMAIL`; the visitor cannot choose another address.
-- SMTP must be configured; delivery failure does not fall back to an insecure method.
+- Email delivery uses the Resend HTTPS API; delivery failure does not fall back to SMTP or an insecure method.
 - Once an Admin exists, the setup endpoint returns 404.
