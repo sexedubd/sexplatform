@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = db()->prepare("SELECT source_name,source_url,reviewed_at FROM articles WHERE id=:id AND workflow_status='review'");
         $stmt->execute(['id'=>$id]); $article = $stmt->fetch();
         if (!$article) { $message = 'পর্যালোচনার জন্য আর্টিকেলটি পাওয়া যায়নি।'; }
-        elseif (empty($article['source_name']) || empty($article['source_url']) || empty($article['reviewed_at']) || !filter_var($article['source_url'], FILTER_VALIDATE_URL)) { $message = 'প্রকাশের আগে উৎসের নাম, সঠিক URL ও পর্যালোচনার তারিখ আবশ্যক।'; }
+        elseif (empty($article['source_name']) || empty($article['source_url']) || empty($article['reviewed_at']) || !is_http_url($article['source_url'])) { $message = 'প্রকাশের আগে উৎসের নাম, সঠিক URL ও পর্যালোচনার তারিখ আবশ্যক।'; }
         else { db()->prepare("UPDATE articles SET is_published=TRUE,workflow_status='published',reviewed_by=:uid,workflow_updated_at=NOW(),updated_at=NOW() WHERE id=:id")->execute(['uid'=>$user['id'],'id'=>$id]); audit('article.approve','article',$id); $message='আর্টিকেল অনুমোদন ও প্রকাশ করা হয়েছে।'; }
     } elseif ($action === 'return') {
         db()->prepare("UPDATE articles SET is_published=FALSE,workflow_status='draft',reviewed_by=:uid,workflow_updated_at=NOW(),updated_at=NOW() WHERE id=:id AND workflow_status='review'")->execute(['uid'=>$user['id'],'id'=>$id]); audit('article.return_to_draft','article',$id); $message='আর্টিকেলটি সংশোধনের জন্য Draft-এ ফেরত পাঠানো হয়েছে।';

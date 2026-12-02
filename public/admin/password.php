@@ -15,10 +15,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif ($new !== $confirm) $error = 'নতুন পাসওয়ার্ড ও নিশ্চিতকরণ মিলছে না।';
     elseif (password_verify($new, $hash)) $error = 'নতুন পাসওয়ার্ডটি আগের পাসওয়ার্ডের মতো হতে পারবে না।';
     else {
-        $update = db()->prepare('UPDATE admin_users SET password_hash=:hash WHERE id=:id');
+        $update = db()->prepare('UPDATE admin_users SET password_hash=:hash,auth_version=auth_version+1 WHERE id=:id');
         $update->execute(['hash'=>password_hash($new, PASSWORD_DEFAULT),'id'=>$user['id']]);
         audit('admin.password_changed');
         session_regenerate_id(true);
+        $_SESSION['auth_version'] = (int)$user['auth_version'] + 1;
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         $_SESSION['regenerated_at'] = time();
         $success = 'পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।';

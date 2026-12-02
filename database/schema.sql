@@ -22,9 +22,12 @@ CREATE TABLE IF NOT EXISTS admin_users (
  password_hash TEXT NOT NULL,
  role VARCHAR(30) NOT NULL DEFAULT 'editor' CHECK (role IN ('admin','editor')),
  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+ auth_version INTEGER NOT NULL DEFAULT 1,
  last_login_at TIMESTAMPTZ,
  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS auth_version INTEGER NOT NULL DEFAULT 1;
+
 CREATE TABLE IF NOT EXISTS admin_audit_log (
  id BIGSERIAL PRIMARY KEY,
  admin_user_id BIGINT REFERENCES admin_users(id) ON DELETE SET NULL,

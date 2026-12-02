@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $message = 'Slug, দুই ভাষার শিরোনাম ও দুই ভাষার লেখা পূরণ করুন।';
         } elseif ($publish && ($source === '' || $sourceUrl === '' || $reviewed === '')) {
             $message = 'প্রকাশের আগে তথ্যসূত্রের নাম, URL এবং পর্যালোচনার তারিখ দিতে হবে।';
-        } elseif ($sourceUrl !== '' && !filter_var($sourceUrl, FILTER_VALIDATE_URL)) {
+        } elseif ($sourceUrl !== '' && !is_http_url($sourceUrl)) {
             $message = 'উৎসের URL সঠিক নয়।';
         } else {
             $data=['slug'=>$slug,'bn'=>$bn,'en'=>$en,'body_bn'=>$bodyBn,'body_en'=>$bodyEn,'source'=>$source ?: null,'url'=>$sourceUrl ?: null,'reviewed'=>$reviewed ?: null,'published'=>$publish,'workflow_status'=>$workflowStatus,'workflow_status_check'=>$workflowStatus,'submitted_by'=>$user['id'],'reviewed_by'=>$publish ? $user['id'] : null,'topic_id'=>$topicId ?: null];
