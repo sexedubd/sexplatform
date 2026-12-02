@@ -36,6 +36,11 @@ function verify_csrf(): void {
         http_response_code(419); exit('Your session token expired. Please go back and try again.');
     }
 }
+function is_http_url(string $url): bool {
+    if (!filter_var($url, FILTER_VALIDATE_URL)) return false;
+    $scheme = strtolower((string)(parse_url($url, PHP_URL_SCHEME) ?: ''));
+    return in_array($scheme, ['http', 'https'], true);
+}
 function require_admin(): array {
     if (empty($_SESSION['admin_id'])) { header('Location: /admin/login.php'); exit; }
     $now = time();
@@ -50,12 +55,12 @@ function require_admin(): array {
     if (($now - (int)($_SESSION['regenerated_at'] ?? $now)) > 900) {
         session_regenerate_id(true); $_SESSION['regenerated_at'] = $now;
     }
-    $stmt = db()->prepare('SELECT id,email,role FROM admin_users WHERE id=:id AND is_active=TRUE');
+    $stmt = db()->prepare('SELECT id,email,role,auth_version FROM admin_users WHERE id=:id AND is_active=TRUE');
     $stmt->execute(['id'=>$_SESSION['admin_id']]);
     $user = $stmt->fetch();
-    if (!$user) {
+    if (!$user || (int)($user['auth_version'] ?? 1) !== (int)($_SESSION['auth_version'] ?? 0)) {
         $_SESSION = []; session_regenerate_id(true);
-        header('Location: /admin/login.php'); exit;
+        header('Location: /admin/login.php?revoked=1'); exit;
     }
     return $user;
 }
