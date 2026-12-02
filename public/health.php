@@ -19,8 +19,7 @@ if ($checks['php'] && $checks['pdo_pgsql'] && getenv('DATABASE_URL')) {
             $pdo->query('SELECT 1')->fetchColumn();
             $checks['database_connection'] = true;
             $required = ['topics','articles','admin_users','admin_audit_log','admin_login_attempts','site_settings'];
-            $stmt = $pdo->prepare("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='public' AND table_name = ANY(:tables)");
-            // Use a direct, fixed allow-list query to avoid driver-specific array binding.
+            // Check a fixed allow-list of required tables.
             $found = (int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('topics','articles','admin_users','admin_audit_log','admin_login_attempts','site_settings')")->fetchColumn();
             $checks['required_schema'] = $found === count($required);
         }
