@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../../src/bootstrap.php';
-require_once __DIR__ . '/../../src/SmtpMailer.php';
+require_once __DIR__ . '/../../src/ResendMailer.php';
 
 $initialEmail = strtolower(trim((string)getenv('INITIAL_ADMIN_EMAIL')));
 if (!filter_var($initialEmail, FILTER_VALIDATE_EMAIL)) {
@@ -59,13 +59,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ->execute(['email'=>$emailHash,'otp'=>password_hash($otp,PASSWORD_DEFAULT),'ip'=>$ipHash]);
                     try {
                         $body = "আপনার SexEdu প্রাথমিক Admin সেটআপ OTP: {$otp}\n\nএই কোড ১০ মিনিটের মধ্যে ব্যবহার করুন। কাউকে OTP দেবেন না। আপনি অনুরোধ না করলে এই ইমেইল উপেক্ষা করুন।";
-                        SmtpMailer::sendFromEnv($initialEmail, 'SexEdu Admin Setup Verification Code', $body);
+                        ResendMailer::sendFromEnv($initialEmail, 'SexEdu Admin Setup Verification Code', $body);
                         $otpSent = true;
                         $step = 'verify';
                     } catch (Throwable $mailError) {
                         $pdo->prepare('DELETE FROM admin_setup_otps WHERE email_hash=:email')->execute(['email'=>$emailHash]);
                         error_log('SexEdu setup OTP email delivery failed: ' . get_class($mailError));
-                        $error = 'OTP ইমেইল পাঠানো যায়নি। Render-এর SMTP Environment সেটিংস যাচাই করুন।';
+                        $error = 'OTP ইমেইল পাঠানো যায়নি। Render-এর Resend API Environment সেটিংস যাচাই করুন।';
                     }
                 }
             } catch (Throwable $e) {
