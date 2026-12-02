@@ -34,14 +34,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($old['role']==='admin' && ( (!$active) || $role!=='admin' ) && (int)db()->query("SELECT COUNT(*) FROM admin_users WHERE role='admin' AND is_active=TRUE")->fetchColumn() <= 1) {
                 throw new RuntimeException('শেষ সক্রিয় Admin-কে নিষ্ক্রিয় বা Editor করা যাবে না।');
             }
-            db()->prepare('UPDATE admin_users SET role=:role,is_active=:active WHERE id=:id')->execute(['role'=>$role,'active'=>$active,'id'=>$id]);
+            db()->prepare('UPDATE admin_users SET role=:role,is_active=:active,auth_version=auth_version + CASE WHEN role IS DISTINCT FROM :role OR is_active IS DISTINCT FROM :active THEN 1 ELSE 0 END WHERE id=:id')->execute(['role'=>$role,'active'=>$active,'id'=>$id]);
             db()->commit();
             audit('user.update','admin_user',$id);
             $message = 'ব্যবহারকারীর তথ্য আপডেট হয়েছে।';
         } elseif ($action === 'reset_password' && $id > 0) {
             $password = (string)($_POST['password'] ?? '');
             if (strlen($password) < 14) { throw new RuntimeException('নতুন পাসওয়ার্ড কমপক্ষে ১৪ অক্ষরের হতে হবে।'); }
-            db()->prepare('UPDATE admin_users SET password_hash=:hash WHERE id=:id')->execute(['hash'=>password_hash($password,PASSWORD_DEFAULT),'id'=>$id]);
+            db()->prepare('UPDATE admin_users SET password_hash=:hash,auth_version=auth_version+1 WHERE id=:id')->execute(['hash'=>password_hash($password,PASSWORD_DEFAULT),'id'=>$id]);
             audit('user.password_reset','admin_user',$id);
             $message = 'পাসওয়ার্ড রিসেট হয়েছে। ব্যবহারকারীকে নতুন পাসওয়ার্ড নিরাপদভাবে জানান।';
         }
