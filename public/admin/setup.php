@@ -88,8 +88,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $setupStage = 'begin_transaction';
             try {
                 $pdo->beginTransaction();
-                $setupStage = 'advisory_lock';
-                $pdo->query("SELECT pg_advisory_xact_lock(hashtext('sexedu_initial_admin_setup'))");
+                // Serialize first-admin creation using a PostgreSQL table lock.
+                // This avoids advisory-lock compatibility issues on pooled Neon connections.
+                $setupStage = 'lock_admin_table';
+                $pdo->exec('LOCK TABLE admin_users IN SHARE ROW EXCLUSIVE MODE');
                 $setupStage = 'lock_otp_record';
                 $stmt = $pdo->prepare('SELECT * FROM admin_setup_otps WHERE email_hash=:email FOR UPDATE');
                 $stmt->execute(['email'=>$emailHash]);
