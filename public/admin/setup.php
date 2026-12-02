@@ -25,7 +25,7 @@ try {
     $pdo->query('SELECT 1 FROM admin_setup_otp_requests LIMIT 0');
 } catch (Throwable $e) {
     http_response_code(503);
-    exit('Admin OTP database migration is not ready. Apply database/schema.sql and redeploy.');
+    exit('Admin OTP database migration is not ready. Apply database/migrations/20261202_admin_setup_otp.sql in Neon, then retry.');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
