@@ -17,9 +17,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $sourceUrl = trim((string)($_POST['source_url'] ?? ''));
         $reviewed = trim((string)($_POST['reviewed_at'] ?? ''));
         $topicId = (int)($_POST['topic_id'] ?? 0);
-        $publish = $user['role'] === 'admin' ? isset($_POST['is_published']) : false;
+        $publish = false; // Publishing is only allowed through the Admin Review Queue.
         $canSave = true;
-        $workflowStatus = $user['role'] === 'admin' ? ($publish ? 'published' : 'draft') : 'review';
+        $workflowStatus = 'review'; // Every new or edited article must pass the review queue.
         if ($user['role'] !== 'admin' && $id > 0) {
             $current = db()->prepare('SELECT is_published FROM articles WHERE id=:id');
             $current->execute(['id'=>$id]);
@@ -64,6 +64,6 @@ $topics=db()->query('SELECT id,title_bn FROM topics ORDER BY title_bn')->fetchAl
 <div class="field wide"><label>উৎসের URL</label><input type="url" name="source_url" value="<?=h($edit['source_url']??'')?>"></div>
 <div class="field"><label>বাংলা লেখা</label><textarea name="body_bn" required><?=h($edit['body_bn']??'')?></textarea></div><div class="field"><label>English content</label><textarea name="body_en" required><?=h($edit['body_en']??'')?></textarea></div>
 <div class="field"><label>পর্যালোচনার তারিখ</label><input type="date" name="reviewed_at" value="<?=h($edit['reviewed_at']??'')?>"></div>
-<?php if($user['role']==='admin'):?><div class="field"><label><input type="checkbox" name="is_published" value="1" style="width:auto" <?=!empty($edit['is_published'])?'checked':''?>> প্রকাশ করুন</label></div><?php endif;?>
+<div class="field wide"><small>সংরক্ষণের পর আর্টিকেলটি Admin Review Queue-তে যাবে। অনুমোদন ছাড়া প্রকাশিত হবে না।</small></div>
 </div><button class="btn" type="submit">সংরক্ষণ করুন</button></form></section>
 <section class="panel"><h2>সাম্প্রতিক আর্টিকেল</h2><div class="table-scroll"><table><thead><tr><th>শিরোনাম</th><th>বিষয়</th><th>Slug</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody><?php foreach($rows as $row):?><tr><td><?=h($row['title_bn'])?></td><td><?=h($row['topic_title']??'—')?></td><td><?=h($row['slug'])?></td><td class="status"><?=['published'=>'প্রকাশিত','review'=>'পর্যালোচনাধীন','draft'=>'খসড়া'][$row['workflow_status']??($row['is_published']?'published':'draft')]?></td><td><a href="?edit=<?=(int)$row['id']?>">সম্পাদনা</a><?php if($user['role']==='admin'):?> · <form method="post" style="display:inline" onsubmit="return confirm('মুছে ফেলবেন?')"><input type="hidden" name="csrf_token" value="<?=h(csrf_token())?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=(int)$row['id']?>"><button type="submit" style="background:none;border:0;color:#ff9b91;cursor:pointer">মুছুন</button></form><?php endif;?></td></tr><?php endforeach;?><?php if(!$rows):?><tr><td colspan="5">এখনো কোনো আর্টিকেল নেই।</td></tr><?php endif;?></tbody></table></div></section></main></body></html>
